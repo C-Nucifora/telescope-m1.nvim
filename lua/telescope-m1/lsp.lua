@@ -56,6 +56,20 @@ function M.capture_context()
       prj = candidate
     end
   end
+  -- A parent client can stay attached when a nested marker appears.
+  -- Keep its identity for the caller, but never query the wrong project.
+  local filename = vim.api.nvim_buf_get_name(bufnr)
+  if client and filename ~= "" then
+    local owner = vim.fs.find("Project.m1prj", {
+      path = vim.fs.dirname(filename),
+      upward = true,
+      type = "file",
+    })[1]
+    local uv = vim.uv or vim.loop
+    if (owner and uv.fs_realpath(owner)) ~= (prj and uv.fs_realpath(prj)) then
+      client, err = nil, "no M1 client attached for this buffer's project"
+    end
+  end
   return { client = client, bufnr = bufnr, project_file = prj, error = err }
 end
 

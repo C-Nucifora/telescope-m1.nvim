@@ -41,7 +41,16 @@ local function compose_query(opts)
   for _, f in ipairs(FACETS) do
     local v = opts[f.opt]
     if v ~= nil and v ~= "" then
-      tokens[#tokens + 1] = f.key .. ":" .. tostring(v)
+      local value = tostring(v)
+      -- Old servers accept rates without units. Native tags are a single
+      -- facet even when they contain spaces, a quote or a backslash.
+      if f.key == "rate" then
+        value = value:gsub("(%d)[Hh][Zz]$", "%1")
+      end
+      if value:find('[%s"\\]') then
+        value = vim.json.encode(value)
+      end
+      tokens[#tokens + 1] = f.key .. ":" .. value
     end
   end
   local free = opts.query

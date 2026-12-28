@@ -336,6 +336,20 @@ describe("workspace_symbols picker: facet query composition", function()
     assert.equals("type:enum", compose({ type = "enum" }))
   end)
 
+  it("quotes native tags and normalizes clock labels", function()
+    assert.equals(
+      'tag:"Cooling Fan" rate:100 temp',
+      compose({
+        tag = "Cooling Fan",
+        rate = "100Hz",
+        query = "temp",
+      })
+    )
+    local quoted = 'Cooling "Fan"'
+    assert.equals("tag:" .. vim.json.encode(quoted), compose({ tag = quoted }))
+    assert.equals("rate:Startup", compose({ rate = "Startup" }))
+  end)
+
   it("forwards security/tag/rate facets verbatim", function()
     assert.equals("security:Tune", compose({ security = "Tune" }))
     assert.equals("tag:Engine", compose({ tag = "Engine" }))

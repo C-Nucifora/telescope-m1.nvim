@@ -45,6 +45,14 @@ describe("picker project identity", function()
     assert.is_nil(lsp.find_client())
   end)
 
+  it("ignores a parent client attached before the nested project appeared", function()
+    vim.fn.writefile({ "<Project/>" }, dir .. "/Project.m1prj")
+    b.config.root_dir = dir
+    local context = lsp.capture_context()
+    assert.is_nil(context.client)
+    assert.is_truthy(context.error:find("buffer's project", 1, true))
+  end)
+
   it("rejects ambiguous attached M1 clients", function()
     vim.lsp.get_clients = function()
       return { a, b }
