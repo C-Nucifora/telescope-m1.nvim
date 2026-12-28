@@ -31,7 +31,7 @@ end
 ---@field name string
 
 --- Fallback only — used when no m1-typecheck binary can be resolved at all.
---- Snapshot of `m1-typecheck --rules --format json` at v0.52.0 (T001–T117, with
+--- Snapshot of `m1-typecheck --rules --format json` at v0.52.1 (T001–T118, with
 --- the catalogue's natural gaps). The sync spec fails if the released binary
 --- drifts from this list, so it belongs in the same release cascade.
 ---@type M1TypeCheckRule[]
@@ -97,6 +97,7 @@ M.fallback_rules = {
   { code = "T115", name = "return-not-assigned-on-all-paths" },
   { code = "T116", name = "discarded-user-return" },
   { code = "T117", name = "user-call-in-condition-or-argument" },
+  { code = "T118", name = "constant-comparison" },
 }
 
 --- All T-codes, in code order: the bundled binary's catalogue when available
