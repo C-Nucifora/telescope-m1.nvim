@@ -44,6 +44,23 @@ function M.find_client(bufnr)
   return nil, "no m1-lsp client attached; open a .m1scr file in the project first"
 end
 
+-- Use the same marker spelling for both sides of the ownership check. Prefer
+-- the canonical name if a case-sensitive directory contains several variants.
+local function project_in(dir)
+  local best
+  for name, kind in vim.fs.dir(dir) do
+    if kind == "file" and name:lower() == "project.m1prj" then
+      if name == "Project.m1prj" then
+        return vim.fs.joinpath(dir, name)
+      end
+      if not best or name < best then
+        best = name
+      end
+    end
+  end
+  return best and vim.fs.joinpath(dir, best)
+end
+
 --- Keep the client, request buffer and server project together across UI callbacks.
 function M.capture_context()
   local bufnr = vim.api.nvim_get_current_buf()
@@ -51,9 +68,25 @@ function M.capture_context()
   local root = client and (client.root_dir or (client.config or {}).root_dir)
   local prj
   if type(root) == "string" and root ~= "" then
-    local candidate = vim.fs.normalize(root .. "/Project.m1prj")
-    if vim.fn.filereadable(candidate) == 1 then
+    local candidate = project_in(root)
+    if candidate and vim.fn.filereadable(candidate) == 1 then
       prj = candidate
+    end
+  end
+  -- A parent client can stay attached when a nested marker appears.
+  -- Keep its identity for the caller, but never query the wrong project.
+  local filename = vim.api.nvim_buf_get_name(bufnr)
+  if client and filename ~= "" then
+    local owner
+    for dir in vim.fs.parents(filename) do
+      owner = project_in(dir)
+      if owner then
+        break
+      end
+    end
+    local uv = vim.uv or vim.loop
+    if (owner and uv.fs_realpath(owner)) ~= (prj and uv.fs_realpath(prj)) then
+      client, err = nil, "no M1 client attached for this buffer's project"
     end
   end
   return { client = client, bufnr = bufnr, project_file = prj, error = err }

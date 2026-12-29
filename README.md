@@ -49,6 +49,9 @@ require("telescope").extensions.m1.workspace_symbols()
 require("telescope").extensions.m1.workspace_symbols({ type = "enum" })
 require("telescope").extensions.m1.workspace_symbols({ security = "Tune" })
 require("telescope").extensions.m1.workspace_symbols({ tag = "Engine" })
+-- Multiword tags require an m1-lsp with quoted facet support.
+require("telescope").extensions.m1.workspace_symbols({ tag = "Cooling Fan", query = "temperature" })
+require("telescope").extensions.m1.workspace_symbols({ rate = "100Hz" })
 
 -- Project component browser
 require("telescope").extensions.m1.components()
