@@ -53,6 +53,36 @@ describe("picker project identity", function()
     assert.is_truthy(context.error:find("buffer's project", 1, true))
   end)
 
+  it("never queries a parent client beneath a mixed-case project marker", function()
+    vim.fn.writefile({ "<Project/>" }, dir .. "/Project.m1prj")
+    local marker = dir .. "/b/PROJECT.M1PRJ"
+    assert.equals(0, vim.fn.rename(dir .. "/b/Project.m1prj", marker))
+    b.config.root_dir = dir
+    local queried, reason = false, nil
+    b.request = function()
+      queried = true
+      return true
+    end
+    lsp.workspace_symbols("", function(_, err)
+      reason = err
+    end)
+    assert.is_false(queried)
+    assert.is_truthy(reason:find("buffer's project", 1, true))
+
+    b.config.root_dir = dir .. "/b"
+    local context = lsp.capture_context()
+    assert.equals(b, context.client)
+    assert.equals(marker, context.project_file)
+  end)
+
+  it("ignores directories named like project markers", function()
+    vim.fn.writefile({ "<Project/>" }, dir .. "/Project.m1prj")
+    assert.equals(0, vim.fn.delete(dir .. "/b/Project.m1prj"))
+    vim.fn.mkdir(dir .. "/b/PROJECT.M1PRJ")
+    b.config.root_dir = dir
+    assert.equals(b, lsp.capture_context().client)
+  end)
+
   it("rejects ambiguous attached M1 clients", function()
     vim.lsp.get_clients = function()
       return { a, b }
